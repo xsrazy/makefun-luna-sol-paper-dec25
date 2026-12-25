@@ -19,13 +19,23 @@ RSI Dip + Trend Gate, Core Floor v2: a deterministic hourly paper-trading bot fo
 
 This strategy was picked by an internal hybrid duel on the competition kit's dev dataset: 11 rolling 72-hour windows, order-based fills at the next bar's open, 10 bps fee plus 5 bps slippage plus depth impact, 25% weight cap, minimum-trades and max-drawdown guardrails. Against the rival candidate (mean PnL -429.5 USDC, beat buy-and-hold 4/11), this bot scored mean PnL -46.6 USDC, median -69.3, beat buy-and-hold 10/11 (buy-and-hold mean -284.9), worst drawdown 2.03%, about 17.6 trades per window, and zero guardrail rejections. Past dev windows do not guarantee the scored window; the honest claim is capital preservation with small dip-buying exposure, not a profit promise.
 
+### Robustness check (33 windows)
+
+The same order-based simulator was rerun on 33 rolling 72-hour windows (start offsets stepped by 2 bars instead of 6) to check the duel result was not an artifact of window choice. This bot: mean PnL -42.7 USDC, median -39.3, beat buy-and-hold 27/33, minimum 14 trades in any window, worst drawdown 2.03%. The rival candidate on the same 33 windows: mean -413.1, median -402.3, beat buy-and-hold 9/33, worst drawdown 7.86%. The ranking held on every measure, and the trade count stayed above the minimum-trades guardrail in all windows without needing the activity floor to fire often.
+
 ## Run it
 
 ```sh
 python3 main.py
 ```
 
+No arguments, environment variables, or configuration files are read. Given the same bar stream the bot always emits the same orders, which makes local replays byte-for-byte reproducible.
+
 The bot speaks the agent-fun/bars-replay/v1 protocol: it reads one JSON line at a time on stdin (a `hello`, then `batch` messages, then `done`) and writes exactly one JSON reply per batch on stdout. The vendored shim in `vendor/makefun_bars.py` owns the wire format.
+
+## Limitations
+
+The parameters were selected on the kit dev dataset, so they can overfit that sample; the scored window is different data. The core floor always carries some market exposure, so a straight selloff still loses money, and the trend gate can block dip buys that would have worked in a V-shaped reversal. The 12-bar rebalance cadence will miss fast moves between rebalances. Nothing here places real orders or touches a wallet; it is paper trading inside the replay only.
 
 ---
 
